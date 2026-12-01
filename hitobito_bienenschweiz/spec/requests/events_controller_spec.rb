@@ -196,9 +196,12 @@ RSpec.describe EventsController, type: :request do
       end
 
       it "does not use the label as an event attribute" do
-        get new_from_template_group_events_path(group, event_template: template_slug)
+        # The label of vorlage-anlass ("Veranstaltungen") is also the navigation
+        # entry, so check with a template whose label appears nowhere else.
+        slug = "vorlage-online-veranstaltung-titel"
+        get new_from_template_group_events_path(group, event_template: slug)
         expect(assigns(:event).attributes).not_to include("label")
-        expect(response.body).not_to include(">#{event_template["label"]}<")
+        expect(response.body).not_to include(">#{load_template("event_templates", slug)["label"]}<")
       end
 
       it "prefills the event attributes from the template" do
