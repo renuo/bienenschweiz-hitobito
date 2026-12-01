@@ -49,8 +49,11 @@ describe Bienenschweiz::CustomContentRebranding do
 
     it "leaves other texts untouched" do
       other = custom_contents(:notes).translations.first
+      other.body.update!(body: "Notizen auf https://hitobito.com")
 
-      expect { described_class.new.run }.not_to change { other.reload.attributes }
+      expect { described_class.new.run }
+        .to not_change { other.reload.attributes }
+        .and not_change { other.body.reload.updated_at }
     end
   end
 end
