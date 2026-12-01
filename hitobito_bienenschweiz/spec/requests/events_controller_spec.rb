@@ -212,6 +212,13 @@ RSpec.describe EventsController, type: :request do
         )
       end
 
+      it "preselects the online event type for the online template" do
+        get new_from_template_group_events_path(group,
+          event_template: "vorlage-online-veranstaltung-titel")
+        expect(assigns(:event).event_type).to eq("online")
+        expect(response.body).to include(%(<option selected="selected" value="online">))
+      end
+
       it "marks required_contact_attrs as required" do
         get new_from_template_group_events_path(group, event_template: template_slug)
         event_template["required_contact_attrs"].each do |attr|
