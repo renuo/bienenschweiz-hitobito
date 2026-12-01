@@ -6,7 +6,8 @@
 #  https://github.com/renuo/bienenschweiz-hitobito/tree/develop/hitobito_bienenschweiz.
 
 # Creates the invoices for the next period of all billable magazine subscriptions
-# in Abacus, a few months before that period starts.
+# in Abacus, a few months before that period starts. The first period is only invoiced
+# if its invoice was not created manually (see MagazineSubscription#first_invoice_manual).
 #
 # Failed invoices (state error) are not retried, as the error might have happened after
 # the invoice was already created in Abacus. They have to be resolved manually, e.g. by
@@ -53,7 +54,7 @@ class Invoices::Abacus::CreateMagazineSubscriptionInvoicesJob < RecurringJob
   end
 
   def due_subscriptions
-    MagazineSubscription.active(today)
+    MagazineSubscription.active_between(today..lead_time_end)
       .where(subscription_type: Invoices::Abacus::MagazineSubscriptionInvoice.billable_types)
       .includes(:person, :gifter, :external_invoices)
       .select { |subscription| due?(subscription) }
@@ -61,7 +62,7 @@ class Invoices::Abacus::CreateMagazineSubscriptionInvoicesJob < RecurringJob
 
   def due?(subscription)
     period_start = subscription.next_period_start(today)
-    return false if period_start > today + config.lead_time_months.months
+    return false if period_start > lead_time_end
     return false if subscription.end_date && subscription.end_date < period_start
 
     invoice = subscription.external_invoices.find { |i| i.period_start == period_start }
@@ -172,6 +173,11 @@ class Invoices::Abacus::CreateMagazineSubscriptionInvoicesJob < RecurringJob
 
   def config
     Settings.magazine_subscription_invoicing
+  end
+
+  # Periods starting until this date are invoiced.
+  def lead_time_end
+    today + config.lead_time_months.months
   end
 
   def today

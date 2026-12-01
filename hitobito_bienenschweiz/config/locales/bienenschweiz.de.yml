@@ -174,6 +174,7 @@ de:
         subscription_type: Abomodell
         amount: Anzahl Exemplare
         cancellation_reason: Abbestellungsgrund
+        first_invoice_manual: 1. Rechnung manuell erstellt
         subscription_types:
           abo: Abo
           abo_eur: Abo-EUR
@@ -314,6 +315,8 @@ de:
         deleted_person: Inaktive Rollen
 
   magazine_subscriptions:
+    form:
+      first_invoice_manual_caption: Die Rechnung für das erste Abojahr wird nicht automatisch erstellt (z.B. weil sie über den Shop bezahlt wurde).
     invoices:
       title: Rechnungen
 

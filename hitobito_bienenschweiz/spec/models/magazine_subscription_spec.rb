@@ -257,7 +257,10 @@ describe MagazineSubscription do
   end
 
   describe "#next_period_start" do
-    before { subscription.start_date = Date.new(2024, 5, 1) }
+    before do
+      subscription.start_date = Date.new(2024, 5, 1)
+      subscription.first_invoice_manual = true
+    end
 
     it "returns the anniversary later this year" do
       expect(subscription.next_period_start(Date.new(2026, 3, 1))).to eq(Date.new(2026, 5, 1))
@@ -271,9 +274,42 @@ describe MagazineSubscription do
       expect(subscription.next_period_start(Date.new(2026, 5, 1))).to eq(Date.new(2026, 5, 1))
     end
 
-    it "never returns the start of the first period" do
+    it "never returns the start of the first period if its invoice was created manually" do
       expect(subscription.next_period_start(Date.new(2024, 3, 1))).to eq(Date.new(2025, 5, 1))
       expect(subscription.next_period_start(Date.new(2024, 5, 1))).to eq(Date.new(2025, 5, 1))
+    end
+
+    context "if the first invoice was not created manually" do
+      before { subscription.first_invoice_manual = false }
+
+      def invoice(period_start, state)
+        subscription.external_invoices.build(period_start:, state:)
+      end
+
+      it "returns the start of the first period before it starts" do
+        expect(subscription.next_period_start(Date.new(2024, 3, 1))).to eq(Date.new(2024, 5, 1))
+      end
+
+      it "returns the start of the first period while it is running" do
+        expect(subscription.next_period_start(Date.new(2024, 5, 1))).to eq(Date.new(2024, 5, 1))
+        expect(subscription.next_period_start(Date.new(2025, 4, 30))).to eq(Date.new(2024, 5, 1))
+      end
+
+      it "returns the start of the first period while its invoice is a draft" do
+        invoice(Date.new(2024, 5, 1), :draft)
+        expect(subscription.next_period_start(Date.new(2024, 3, 1))).to eq(Date.new(2024, 5, 1))
+      end
+
+      it "returns the next anniversary once the first period is invoiced" do
+        invoice(Date.new(2024, 5, 1), :open)
+        expect(subscription.next_period_start(Date.new(2024, 3, 1))).to eq(Date.new(2025, 5, 1))
+        expect(subscription.next_period_start(Date.new(2024, 6, 1))).to eq(Date.new(2025, 5, 1))
+      end
+
+      it "returns the anniversaries after the first period" do
+        expect(subscription.next_period_start(Date.new(2025, 5, 1))).to eq(Date.new(2025, 5, 1))
+        expect(subscription.next_period_start(Date.new(2026, 3, 1))).to eq(Date.new(2026, 5, 1))
+      end
     end
   end
 

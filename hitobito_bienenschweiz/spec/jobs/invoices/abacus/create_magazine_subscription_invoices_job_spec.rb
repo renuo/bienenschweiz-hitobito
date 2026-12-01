@@ -38,8 +38,8 @@ describe Invoices::Abacus::CreateMagazineSubscriptionInvoicesJob do
     end
   end
 
-  def subscription(start_date, **attrs)
-    Fabricate(:magazine_subscription, person:, start_date:, **attrs)
+  def subscription(start_date, first_invoice_manual: true, **attrs)
+    Fabricate(:magazine_subscription, person:, start_date:, first_invoice_manual:, **attrs)
   end
 
   it "invoices the next period of subscriptions starting within two months" do
@@ -94,10 +94,55 @@ describe Invoices::Abacus::CreateMagazineSubscriptionInvoicesJob do
     expect { job.perform_internal }.not_to change { ExternalInvoice.count }
   end
 
-  it "does not invoice the first period which is invoiced by the shop" do
+  it "does not invoice the first period if its invoice was created manually" do
     subscription(Date.new(2026, 11, 1))
 
     expect { job.perform_internal }.not_to change { ExternalInvoice.count }
+  end
+
+  context "if the first invoice was not created manually" do
+    it "invoices the first period starting within two months" do
+      due = subscription(Date.new(2026, 12, 1), first_invoice_manual: false)
+
+      expect { job.perform_internal }.to change { ExternalInvoice.count }.by(1)
+
+      expect(due.external_invoices.first).to have_attributes(state: "open",
+        period_start: Date.new(2026, 12, 1))
+      expect(submitted.first.positions.first.name).to eq("Abo 01.12.2026 - 30.11.2027")
+    end
+
+    it "invoices the first period which already started" do
+      due = subscription(Date.new(2026, 9, 1), first_invoice_manual: false)
+
+      expect { job.perform_internal }.to change { ExternalInvoice.count }.by(1)
+
+      expect(due.external_invoices.first.period_start).to eq(Date.new(2026, 9, 1))
+    end
+
+    it "does not invoice the first period starting later" do
+      subscription(Date.new(2027, 1, 1), first_invoice_manual: false)
+
+      expect { job.perform_internal }.not_to change { ExternalInvoice.count }
+    end
+
+    it "does not invoice the first period twice" do
+      subscription(Date.new(2026, 12, 1), first_invoice_manual: false)
+      job.perform_internal
+
+      expect { described_class.new.perform_internal }.not_to change { ExternalInvoice.count }
+      expect(submitted.size).to eq(1)
+    end
+
+    it "invoices the following periods" do
+      due = subscription(Date.new(2025, 12, 1), first_invoice_manual: false)
+      ExternalInvoice::Magazine.create!(person:, link: due, period_start: due.start_date,
+        state: :payed)
+
+      expect { job.perform_internal }.to change { ExternalInvoice.count }.by(1)
+
+      expect(due.external_invoices.order(:period_start).last.period_start)
+        .to eq(Date.new(2026, 12, 1))
+    end
   end
 
   it "does not invoice subscriptions ending before the next period" do

@@ -86,6 +86,7 @@ RSpec.describe MagazineSubscriptionsController, type: :request do
       expect(response.body).to include("Abbestellungsgrund")
       expect(response.body).to include("magazine_subscription[gifter_id]")
       expect(response.body).to include("Schenkende Person")
+      expect(response.body).to include("1. Rechnung manuell erstellt")
       MagazineSubscription.subscription_type_labels.each_value do |label|
         expect(response.body).to include(label)
       end
@@ -158,6 +159,14 @@ RSpec.describe MagazineSubscriptionsController, type: :request do
       expect(subscription.amount).to eq(2)
       expect(subscription.end_date).to be_nil
       expect(subscription.gifter).to be_nil
+      expect(subscription.first_invoice_manual).to be(false)
+    end
+
+    it "stores whether the first invoice was created manually" do
+      post group_person_magazine_subscriptions_path(sektion, person),
+        params: {magazine_subscription: params.merge(first_invoice_manual: "1")}
+
+      expect(MagazineSubscription.last.first_invoice_manual).to be(true)
     end
 
     it "rejects a gifting person" do

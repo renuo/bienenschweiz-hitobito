@@ -83,15 +83,27 @@ class MagazineSubscription < ApplicationRecord
     start_date <= date && (end_date.nil? || end_date >= date)
   end
 
-  # Periods last one year from the start date. The first period is invoiced
-  # by the shop, so the next period is never the first one.
+  # Start of the next period to invoice. Periods last one year from the start date.
+  # The first period is invoiced as well while it is running (even if it already
+  # started), unless its invoice was created manually (e.g. by the shop).
   def next_period_start(date = Time.zone.today)
+    return start_date if first_period_to_invoice?(date)
+
     years = [date.year - start_date.year, 1].max
     period_start = start_date + years.years
     (period_start < date) ? start_date + (years + 1).years : period_start
   end
 
   private
+
+  # Uses the loaded external_invoices, so they can be preloaded for many subscriptions.
+  # Draft invoices of the first period still have to be (re-)submitted.
+  def first_period_to_invoice?(date)
+    return false if first_invoice_manual?
+    return false if date >= start_date + 1.year
+
+    external_invoices.none? { |invoice| invoice.period_start == start_date && !invoice.draft? }
+  end
 
   def cancel_invoices_after_end_date
     return if end_date.nil?
