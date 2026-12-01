@@ -42,10 +42,11 @@ RSpec.describe Api::Mobile::V1::BeekeepersController, type: :request do
     end
 
     it "set the right data" do
-      expected_json = beekeepers.first.as_mobile_json.stringify_keys
-      expected_json["birthdate"] = beekeepers.first&.birthday&.to_fs(:db)
-      json_response.first.each_key do |key|
-        expect(json_response.first[key]).to eq(expected_json[key])
+      json_response.each do |entry|
+        beekeeper = beekeepers.find { |b| b.id == entry["id"] }
+        expected_json = beekeeper.as_mobile_json.stringify_keys
+        expected_json["birthdate"] = beekeeper.birthday&.to_fs(:db)
+        expect(entry).to eq(expected_json)
       end
     end
 
