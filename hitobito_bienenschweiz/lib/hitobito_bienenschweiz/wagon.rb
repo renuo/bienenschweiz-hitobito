@@ -135,6 +135,7 @@ module HitobitoBienenschweiz
       Ability.store.register Bienenschweiz::EventRoleAbility
       Ability.store.register Bienenschweiz::EventInvitationAbility
       Ability.store.register Bienenschweiz::EventApplicationAbility
+      Ability.store.register Bienenschweiz::QualificationAbility
       Ability.store.register SignatureAbility
       Ability.store.register DiplomaAbility
       Ability.store.register QcontrolAbility
