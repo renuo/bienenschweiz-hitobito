@@ -342,7 +342,7 @@ RSpec.describe "Event::ParticipationsController", type: :request do
         let!(:participant) { Fabricate(:person) }
 
         before do
-          Fabricate(:role, person: participant, group: groups(:fachpersonen_383),
+          RoleQualifications.fabricate_role(person: participant, group: groups(:fachpersonen_383),
             type: Group::Fachpersonen::FachpersonBildung.sti_name)
           participant.update_column(:primary_group_id, groups(:fachpersonen_380).id)
           add_participant(participant)
@@ -751,7 +751,7 @@ RSpec.describe "Event::ParticipationsController", type: :request do
           let(:spesen_sektion) { groups(:aargauisches_seetal) }
 
           before do
-            Fabricate(:role, person: leader, group: groups(:fachpersonen_383),
+            RoleQualifications.fabricate_role(person: leader, group: groups(:fachpersonen_383),
               type: Group::Fachpersonen::FachpersonProdukte.sti_name)
           end
 

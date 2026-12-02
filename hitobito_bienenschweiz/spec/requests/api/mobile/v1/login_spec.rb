@@ -14,7 +14,7 @@ RSpec.describe "Login", type: :request do
     }
     let(:group) { groups(:fachpersonen_380) }
     let!(:role) {
-      Fabricate(:role, type: Group::Fachpersonen::FachpersonProdukte.sti_name,
+      RoleQualifications.fabricate_role(type: Group::Fachpersonen::FachpersonProdukte.sti_name,
         person: fachperson_produkte,
         group:)
     }

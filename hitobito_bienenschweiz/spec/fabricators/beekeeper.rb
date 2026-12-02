@@ -13,6 +13,7 @@ Fabricator(:beekeeper, from: :person) do
   after_create do |person, transients|
     sektion = Group.find(transients[:group_id] || Fabricate(:sektion).id)
     siegelimker_group = Fabricate(:group, type: Group::Siegelimker.sti_name, parent: sektion)
+    RoleQualifications.grant(person, Group::Siegelimker::Siegelimker.sti_name)
     Fabricate(:role,
       group_id: siegelimker_group.id,
       type: Group::Siegelimker::Siegelimker.sti_name, person:,

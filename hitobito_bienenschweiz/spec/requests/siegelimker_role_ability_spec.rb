@@ -14,13 +14,16 @@ RSpec.describe RolesController, type: :request do
 
   let(:target_person) { Fabricate(:person) }
   let!(:beekeeper_role) do
+    RoleQualifications.grant(target_person, Group::Siegelimker::Siegelimker.sti_name)
     Fabricate(Group::Siegelimker::Siegelimker.sti_name.to_sym,
       group: siegelimker_group, person: target_person)
   end
 
   let(:new_role_params) do
+    new_person = Fabricate(:person)
+    RoleQualifications.grant(new_person, Group::Siegelimker::Siegelimker.sti_name)
     {group_id: siegelimker_group.id, type: Group::Siegelimker::Siegelimker.sti_name,
-     person_id: Fabricate(:person).id}
+     person_id: new_person.id}
   end
 
   shared_examples "may manage beekeeper roles" do
@@ -99,6 +102,16 @@ RSpec.describe RolesController, type: :request do
     end
 
     include_examples "may manage beekeeper roles"
+
+    it "POST create rejects a person without the Siegelimker qualification" do
+      params = new_role_params.merge(person_id: Fabricate(:person).id)
+
+      expect do
+        post group_roles_path(siegelimker_group), params: {role: params}
+      end.not_to change { Role.count }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Qualifikation Siegelimker/in")
+    end
   end
 
   context "as Group::SektionAdministrator::AdminSektion" do

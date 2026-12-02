@@ -15,7 +15,7 @@ describe GroupInspectionReminder do
   end
   let(:inspector_person) { Fabricate(:person) }
   let!(:inspector_role) do
-    Fabricate(:role, person: inspector_person, group: fachpersonen_group,
+    RoleQualifications.fabricate_role(person: inspector_person, group: fachpersonen_group,
       type: Group::Fachpersonen::FachpersonProdukte.sti_name)
   end
   let(:inspectors) { Person.where(id: inspector_person.id) }

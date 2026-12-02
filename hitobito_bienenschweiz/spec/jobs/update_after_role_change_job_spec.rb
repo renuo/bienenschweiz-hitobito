@@ -15,7 +15,7 @@ describe People::UpdateAfterRoleChangeJob do
   before { allow(Person).to receive(:root).and_return(people(:admin)) }
 
   def add_role(group, **attrs)
-    Fabricate(:role, group:, person:,
+    RoleQualifications.fabricate_role(group:, person:,
       type: Group::Fachpersonen::FachpersonBildung.sti_name, **attrs)
   end
 

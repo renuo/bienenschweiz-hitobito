@@ -9,6 +9,7 @@ Fabricator(:fachperson_produkte, from: :person) do
   transient :group_id
 
   after_create do |person, transients|
+    RoleQualifications.grant(person, Group::Fachpersonen::FachpersonProdukte.sti_name)
     Fabricate(:role,
       group_id: transients[:group_id],
       type: Group::Fachpersonen::FachpersonProdukte.sti_name, person:)
