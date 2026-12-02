@@ -195,10 +195,23 @@ RSpec.describe EventsController, type: :request do
         expect(assigns(:event).groups).to eq([group])
       end
 
-      it "does not use the label as an event attribute" do
-        get new_from_template_group_events_path(group, event_template: template_slug)
-        expect(assigns(:event).attributes).not_to include("label")
-        expect(response.body).not_to include(">#{event_template["label"]}<")
+      context "when using the vorlage-online-veranstaltung template" do
+        let(:template_slug) { "vorlage-online-veranstaltung" }
+
+        it "does not use the label as an event attribute" do
+          # The label of vorlage-anlass ("Veranstaltungen") is also the navigation
+          # entry, so check with a template whose label appears nowhere else.
+          get new_from_template_group_events_path(group, event_template: template_slug)
+          expect(assigns(:event).attributes).not_to include("label")
+          expect(response.body).not_to include(">#{event_template["label"]}<")
+        end
+
+        it "preselects the online event type for the online template" do
+          get new_from_template_group_events_path(group,
+            event_template: template_slug)
+          expect(assigns(:event).event_type).to eq("online")
+          expect(response.body).to include(%(<option selected="selected" value="online">))
+        end
       end
 
       it "prefills the event attributes from the template" do
