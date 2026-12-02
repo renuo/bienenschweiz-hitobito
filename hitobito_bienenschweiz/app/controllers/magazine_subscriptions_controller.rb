@@ -9,7 +9,7 @@ class MagazineSubscriptionsController < CrudController
   self.nesting = Group, Person
 
   self.permitted_attrs = [:start_date, :end_date, :subscription_type, :amount,
-    :cancellation_reason, :gifter_id]
+    :cancellation_reason, :gifter_id, :first_invoice_manual]
 
   decorates :group, :person
 
