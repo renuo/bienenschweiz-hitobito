@@ -6,3 +6,9 @@
 siegelimker:
   validity: 4
   reactivateable: 1
+
+fachperson_bildung: {}
+
+fachperson_produkte: {}
+
+fachperson_zucht: {}

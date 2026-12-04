@@ -282,6 +282,7 @@ de:
         too_many: 'darf höchstens %{count} Einträge haben'
         not_subscriber: 'muss zuerst als Abonnent/in erfasst werden'
         not_found_in_abacus: 'wurde in Abacus nicht gefunden'
+        missing_qualification: 'Die Person besitzt keine gültige «%{qualification}» und kann diese Rolle daher nicht erhalten'
         final_round_exists: 'für diesen Kurs wurde bereits eine Schlussrunde gestartet, es kann keine weitere Runde mehr gestartet werden'
   orphan_qcontrols:
     title: Blanko-Betriebsprüfungen

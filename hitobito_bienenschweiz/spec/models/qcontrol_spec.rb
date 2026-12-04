@@ -295,7 +295,8 @@ describe Qcontrol do
   end
 
   describe "#create_siegelimker_qualification" do
-    let(:person) { Fabricate(:beekeeper, group_id: group.id) }
+    # a beekeeper already holds the qualification required for the Siegelimker role
+    let!(:person) { Fabricate(:beekeeper, group_id: group.id) }
     let(:kind) { qualification_kinds(:siegelimker) }
     let(:no_control_reason) { :no_reason }
     let(:qcontrol) do
@@ -319,17 +320,20 @@ describe Qcontrol do
         let(:no_control_reason) { :beekeeper_deceased }
 
         it "does not create a qualification" do
-          expect { qcontrol }.not_to change { Qualification.count }
+          expect { qcontrol }.not_to change { kind.qualifications.count }
         end
       end
 
       context "when the qualification kind has been deleted" do
+        # a kind still in use would only be soft-deleted
+        let!(:person) { Fabricate(:person) }
+
         before { kind.destroy! }
 
         it "raises and does not save the qcontrol" do
           expect { qcontrol }.to raise_error(Qcontrol::MissingQualificationKindError)
           expect(person.qcontrols).to be_empty
-          expect(person.qualifications).to be_empty
+          expect(person.qualifications.where(start_at: Date.new(2026, 5, 1))).to be_empty
         end
       end
 
@@ -339,14 +343,14 @@ describe Qcontrol do
         it "raises and does not save the qcontrol" do
           expect { qcontrol }.to raise_error(Qcontrol::MissingQualificationKindError)
           expect(person.qcontrols).to be_empty
-          expect(person.qualifications).to be_empty
+          expect(person.qualifications.where(start_at: Date.new(2026, 5, 1))).to be_empty
         end
       end
 
       it "does not create a qualification for orphan qcontrols" do
         expect {
           Fabricate(:qcontrol, person: nil, group: group, control_state: "passed")
-        }.not_to change { Qualification.count }
+        }.not_to change { kind.qualifications.count }
       end
 
       context "when a person is assigned to an orphan qcontrol later" do
@@ -368,12 +372,13 @@ describe Qcontrol do
 
       it "does not create another qualification on unrelated updates" do
         qcontrol
-        expect { qcontrol.update!(title: "Neuer Titel") }.not_to change { Qualification.count }
+        expect { qcontrol.update!(title: "Neuer Titel") }
+          .not_to change { kind.qualifications.count }
       end
 
       it "does not fail if the person already has the qualification" do
         person.qualifications.create!(qualification_kind: kind, start_at: Date.new(2026, 5, 1))
-        expect { qcontrol }.not_to change { Qualification.count }
+        expect { qcontrol }.not_to change { kind.qualifications.count }
       end
     end
 
@@ -382,7 +387,7 @@ describe Qcontrol do
         let(:control_state) { state }
 
         it "does not create a qualification" do
-          expect { qcontrol }.not_to change { Qualification.count }
+          expect { qcontrol }.not_to change { kind.qualifications.count }
         end
       end
     end

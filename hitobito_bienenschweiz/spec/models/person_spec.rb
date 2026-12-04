@@ -59,9 +59,10 @@ describe Person do
       let(:person) { Fabricate(:fachperson_produkte, group_id: group.id) }
 
       let!(:other_inspector_role) {
-        Fabricate(:role,
+        RoleQualifications.fabricate_role(
           group_id: other_fachpersonen_group.id,
-          type: Group::Fachpersonen::FachpersonProdukte, person:)
+          type: Group::Fachpersonen::FachpersonProdukte, person:
+        )
       }
       let(:other_verband) { Fabricate(:kantonalverband) }
       let!(:other_sektion) { Fabricate(:sektion, parent: other_verband, name: "AAA") }

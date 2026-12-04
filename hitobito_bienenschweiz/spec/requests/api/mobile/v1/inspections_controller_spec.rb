@@ -173,9 +173,10 @@ RSpec.describe Api::Mobile::V1::InspectionsController, type: :request do
       before do
         siegelimker_group = Fabricate(:group, type: Group::Siegelimker.sti_name,
           parent: group.parent)
-        Fabricate(:role,
+        RoleQualifications.fabricate_role(
           type: Group::Siegelimker::Siegelimker, person: other_beekeeper, group: siegelimker_group,
-          start_on: 1.year.ago, end_on: nil)
+          start_on: 1.year.ago, end_on: nil
+        )
       end
 
       it "creates with the correct section" do
@@ -190,14 +191,16 @@ RSpec.describe Api::Mobile::V1::InspectionsController, type: :request do
       let!(:other_beekeeper) { Fabricate(:person) }
 
       before do
-        Fabricate(:role,
+        RoleQualifications.fabricate_role(
           type: Group::Fachpersonen::FachpersonProdukte, person: other_beekeeper,
-          group_id: other_group.id, start_on: 1.year.ago, end_on: nil)
+          group_id: other_group.id, start_on: 1.year.ago, end_on: nil
+        )
         siegelimker_group = Fabricate(:group, type: Group::Siegelimker.sti_name,
           parent: group.parent)
-        Fabricate(:role,
+        RoleQualifications.fabricate_role(
           type: Group::Siegelimker::Siegelimker, person: other_beekeeper, group: siegelimker_group,
-          start_on: 1.year.ago, end_on: nil)
+          start_on: 1.year.ago, end_on: nil
+        )
       end
 
       it "assigns the correct intern structure" do
@@ -213,15 +216,15 @@ RSpec.describe Api::Mobile::V1::InspectionsController, type: :request do
 
       before do
         beekeeper.roles.first.update(end_on: 3.days.ago)
-        Fabricate(:role, type: Group::Fachpersonen::FachpersonProdukte, person: fachperson_produkte,
-          group_id: other_group.id, start_on: 3.days.ago, end_on: nil)
+        RoleQualifications.fabricate_role(type: Group::Fachpersonen::FachpersonProdukte,
+          person: fachperson_produkte, group_id: other_group.id, start_on: 3.days.ago, end_on: nil)
         recent_siegelimker = Fabricate(:group, type: Group::Siegelimker.sti_name,
           parent: recent_group)
-        Fabricate(:role, type: Group::Siegelimker::Siegelimker, person: beekeeper,
+        RoleQualifications.fabricate_role(type: Group::Siegelimker::Siegelimker, person: beekeeper,
           group: recent_siegelimker, start_on: 2.days.ago, end_on: nil)
         seetal_siegelimker = Fabricate(:group, type: Group::Siegelimker.sti_name,
           parent: other_group.parent)
-        Fabricate(:role, type: Group::Siegelimker::Siegelimker, person: beekeeper,
+        RoleQualifications.fabricate_role(type: Group::Siegelimker::Siegelimker, person: beekeeper,
           group: seetal_siegelimker, start_on: 3.days.ago, end_on: nil)
       end
 

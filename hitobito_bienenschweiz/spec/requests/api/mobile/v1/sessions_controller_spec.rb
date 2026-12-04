@@ -20,7 +20,7 @@ RSpec.describe Api::Mobile::V1::SessionsController, type: :request do
     context "user sends valid credentials" do
       context "user has a quality fachperson_produkte role" do
         before do
-          Fabricate(:role, type: Group::Fachpersonen::FachpersonProdukte, person:,
+          RoleQualifications.fabricate_role(type: Group::Fachpersonen::FachpersonProdukte, person:,
             group: groups(:fachpersonen_380))
           perform_call
         end

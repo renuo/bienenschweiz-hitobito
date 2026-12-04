@@ -79,9 +79,10 @@ RSpec.describe Api::Mobile::V1::BlankInspectionsController, type: :request do
       let(:sektion) { groups(:aargauisches_seetal) }
       let!(:beekeeper_membership) do
         siegelimker_group = Fabricate(:group, type: Group::Siegelimker.sti_name, parent: sektion)
-        Fabricate(:role,
+        RoleQualifications.fabricate_role(
           type: Group::Siegelimker::Siegelimker.sti_name, person: fachperson_produkte,
-          group: siegelimker_group, start_on: 1.day.ago, end_on: nil)
+          group: siegelimker_group, start_on: 1.day.ago, end_on: nil
+        )
       end
       let(:fachperson_produkte_section) {
         fachperson_produkte.groups

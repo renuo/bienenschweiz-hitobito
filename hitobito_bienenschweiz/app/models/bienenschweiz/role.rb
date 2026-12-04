@@ -8,12 +8,36 @@
 module Bienenschweiz::Role
   extend ActiveSupport::Concern
 
+  # Role types that may only be given to people holding an active qualification of the
+  # given kind (identified by its label). The qualification does not grant the role itself.
+  REQUIRED_QUALIFICATION_LABELS = {
+    "Group::Fachpersonen::FachpersonBildung" => "Qualifikation Fachperson Bildung",
+    "Group::Fachpersonen::FachpersonProdukte" => "Qualifikation Fachperson Produkte",
+    "Group::Fachpersonen::FachpersonZuchtVermehrung" => "Qualifikation Fachperson Zucht",
+    "Group::Siegelimker::Siegelimker" => "Qualifikation Siegelimker/in"
+  }.freeze
+
   included do
+    validate :assert_required_qualification, on: :create
+
     after_save :sync_spesen_sektion, if: :spesen_role?
     after_destroy :sync_spesen_sektion, if: :spesen_role?
   end
 
   private
+
+  def assert_required_qualification
+    label = REQUIRED_QUALIFICATION_LABELS[type]
+    return if label.nil? || person.nil? || required_qualification?(label)
+
+    errors.add(:base, :missing_qualification, qualification: label)
+  end
+
+  def required_qualification?(label)
+    person.qualifications.active
+      .joins(qualification_kind: :translations)
+      .exists?(qualification_kind_translations: {label:})
+  end
 
   def spesen_role?
     Bienenschweiz::Person::SPESEN_ROLES.include?(type)

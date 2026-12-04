@@ -10,3 +10,24 @@ siegelimker_de:
   description: Hat die Überprüfung zum Siegelimker/in bestanden
   created_at: <%= Time.zone.now %>
   updated_at: <%= Time.zone.now %>
+
+fachperson_bildung_de:
+  qualification_kind_id: <%= ActiveRecord::FixtureSet.identify(:fachperson_bildung) %>
+  locale: de
+  label: Qualifikation Fachperson Bildung
+  created_at: <%= Time.zone.now %>
+  updated_at: <%= Time.zone.now %>
+
+fachperson_produkte_de:
+  qualification_kind_id: <%= ActiveRecord::FixtureSet.identify(:fachperson_produkte) %>
+  locale: de
+  label: Qualifikation Fachperson Produkte
+  created_at: <%= Time.zone.now %>
+  updated_at: <%= Time.zone.now %>
+
+fachperson_zucht_de:
+  qualification_kind_id: <%= ActiveRecord::FixtureSet.identify(:fachperson_zucht) %>
+  locale: de
+  label: Qualifikation Fachperson Zucht
+  created_at: <%= Time.zone.now %>
+  updated_at: <%= Time.zone.now %>

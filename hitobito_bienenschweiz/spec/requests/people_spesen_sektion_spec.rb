@@ -16,7 +16,7 @@ RSpec.describe PeopleController, type: :request do
   let(:other_fachpersonen) { groups(:fachpersonen_383) }
 
   def add_role(group, type = Group::Fachpersonen::FachpersonBildung)
-    Fabricate(:role, group:, person:, type: type.sti_name)
+    RoleQualifications.fabricate_role(group:, person:, type: type.sti_name)
   end
 
   before do

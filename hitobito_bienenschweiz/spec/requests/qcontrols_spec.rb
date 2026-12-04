@@ -20,10 +20,10 @@ RSpec.describe QcontrolsController, type: :request do
   before do
     roles(:admin)
     sign_in(admin)
-    Fabricate(:role, person: beekeeper, group: siegelimker_group,
+    RoleQualifications.fabricate_role(person: beekeeper, group: siegelimker_group,
       type: Group::Siegelimker::Siegelimker.sti_name)
     fachpersonen = Fabricate(:group, parent: sektion, type: Group::Fachpersonen.sti_name)
-    Fabricate(:role, person: fachperson_produkte, group: fachpersonen,
+    RoleQualifications.fabricate_role(person: fachperson_produkte, group: fachpersonen,
       type: Group::Fachpersonen::FachpersonProdukte.sti_name)
   end
 

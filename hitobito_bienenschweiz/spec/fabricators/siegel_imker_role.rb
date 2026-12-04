@@ -12,4 +12,5 @@ Fabricator(:siegel_imker_role, from: :role) do
     Fabricate(:group, type: Group::Siegelimker.sti_name,
       parent: attrs[:sektion] || Fabricate(:sektion))
   }
+  before_validation { |role| RoleQualifications.grant(role.person, role.type) }
 end

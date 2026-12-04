@@ -13,7 +13,7 @@ describe Person, "spesen sektion" do
   let(:other_sektion) { groups(:aargauisches_seetal) }
 
   def add_role(group, type = Group::Fachpersonen::FachpersonBildung, **attrs)
-    Fabricate(:role, group:, person:, type: type.sti_name, **attrs)
+    RoleQualifications.fabricate_role(group:, person:, type: type.sti_name, **attrs)
   end
 
   it "is not set without an eligible role" do

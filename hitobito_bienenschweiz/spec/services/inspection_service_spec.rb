@@ -158,7 +158,7 @@ describe InspectionService do
       end
       let(:inspector) { Fabricate(:person) }
       let!(:inspector_role) do
-        Fabricate(:role, person: inspector, group: fachpersonen_group,
+        RoleQualifications.fabricate_role(person: inspector, group: fachpersonen_group,
           type: Group::Fachpersonen::FachpersonProdukte.sti_name)
       end
       let!(:beekeeper_role) { Fabricate(:siegel_imker_role, sektion: sektion) }
