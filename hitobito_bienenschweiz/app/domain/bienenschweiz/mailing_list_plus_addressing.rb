@@ -72,6 +72,15 @@ module Bienenschweiz
     end
 
     module Validator
+      # Exchange Online delivers mail from senders inside the same tenant without
+      # an SMTP hop, so the raw source served over IMAP carries no Return-Path.
+      # Core moves such mails to :failed; accept them when the sender is known.
+      def return_path_header_nil?
+        return super unless MailingListPlusAddressing.enabled?
+
+        super && sender_email.blank?
+      end
+
       private
 
       def receiver_from_mail
