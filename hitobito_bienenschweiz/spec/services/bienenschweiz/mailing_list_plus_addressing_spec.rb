@@ -81,6 +81,25 @@ describe Bienenschweiz::MailingListPlusAddressing do
     expect(retriever).to have_received(:delete_mail).with(42)
   end
 
+  it "dispatches tenant-internal mail that has no Return-Path header" do
+    expect do
+      retriever.process_mail(incoming_mail(to: tagged_address, return_path: false))
+    end.to change { Delayed::Job.where("handler LIKE '%Messages::DispatchJob%'").count }.by(1)
+
+    expect(list.messages.sole.mail_log.status).to eq("retrieved")
+  end
+
+  it "still moves mail without Return-Path and without a usable sender to failed" do
+    allow(retriever).to receive(:move_mail_to_failed)
+
+    expect do
+      retriever.process_mail(
+        incoming_mail(to: tagged_address, from: nil, imap_sender: false, return_path: false)
+      )
+    end.not_to change(MailLog, :count)
+    expect(retriever).to have_received(:move_mail_to_failed).with(42)
+  end
+
   context "without the opt-in" do
     let(:flag) { false }
 
@@ -103,10 +122,11 @@ describe Bienenschweiz::MailingListPlusAddressing do
     end
   end
 
-  def incoming_mail(to:, original_to: nil, from: "Original Sender <#{sender}>", imap_sender: !flag)
+  def incoming_mail(to:, original_to: nil, from: "Original Sender <#{sender}>", imap_sender: !flag,
+    return_path: true)
     source = Mail.new(from:, to:, subject: "Plus addressing",
       body: "Test")
-    source["Return-Path"] = "<#{sender}>"
+    source["Return-Path"] = "<#{sender}>" if return_path
     source["X-Original-To"] = original_to if original_to
     sender_address = Net::IMAP::Address.new("Original Sender", nil, "sender", "example.net")
     recipient = Net::IMAP::Address.new(nil, nil, "mailingliste", "example.com")
