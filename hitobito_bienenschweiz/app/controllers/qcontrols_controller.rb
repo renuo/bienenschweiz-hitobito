@@ -55,9 +55,25 @@ class QcontrolsController < CrudController
     @person.qcontrols.build
   end
 
+  # One option per person, as a person may be Fachperson Produkte in several sektionen.
+  # Labelled "<sektion codes> <last name> <first name>" and sorted by the lowest sektion code.
   def load_inspectors
-    @inspectors = Person.joins(:roles)
-      .where(roles: {type: [Group::Fachpersonen::FachpersonProdukte.sti_name]})
+    roles = Role.where(type: Group::Fachpersonen::FachpersonProdukte.sti_name)
+      .includes(:person, group: :parent)
+    @inspectors = roles.group_by(&:person)
+      .map { |person, person_roles| [person, sektion_codes(person_roles)] }
+      .sort_by do |person, codes|
+        [codes.first || Float::INFINITY, person.last_name.to_s, person.first_name.to_s]
+      end
+      .map { |person, codes| [inspector_label(person, codes), person.id] }
+  end
+
+  def sektion_codes(roles)
+    roles.filter_map { |role| role.group.parent&.code }.uniq.sort
+  end
+
+  def inspector_label(person, codes)
+    [codes.join(", "), person.last_name, person.first_name].compact_blank.join(" ")
   end
 
   def load_sektionen

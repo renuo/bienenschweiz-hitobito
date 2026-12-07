@@ -106,8 +106,40 @@ RSpec.describe QcontrolsController, type: :request do
       get new_group_person_qcontrol_path(sektion, beekeeper)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Betriebsprüfung")
-      expect(response.body).to include(fachperson_produkte.full_name)
       expect(response.body).to include(sektion.name)
+    end
+
+    context "with fachpersonen produkte in several sektionen" do
+      let(:other_sektion) { groups(:aargauisches_seetal) }
+      let(:fux) { Fabricate(:person, first_name: "Claudio", last_name: "Fux") }
+      let(:abt) { Fabricate(:person, first_name: "Anna", last_name: "Abt") }
+
+      def add_fachperson_produkte(person, sektion)
+        fachpersonen = Fabricate(:group, parent: sektion, type: Group::Fachpersonen.sti_name)
+        RoleQualifications.fabricate_role(person:, group: fachpersonen,
+          type: Group::Fachpersonen::FachpersonProdukte.sti_name)
+      end
+
+      before do
+        sektion.update_columns(code: 2304)
+        other_sektion.update_columns(code: 1100)
+        fachperson_produkte.update_columns(first_name: "Zora", last_name: "Zen")
+        add_fachperson_produkte(fux, sektion)
+        add_fachperson_produkte(fux, other_sektion)
+        add_fachperson_produkte(abt, sektion)
+      end
+
+      it "lists each person once with sektion codes, sorted by lowest code and name" do
+        get new_group_person_qcontrol_path(sektion, beekeeper)
+
+        options = Capybara.string(response.body)
+          .all("select#qcontrol_inspector_id option").map { |o| [o.text, o.value] }
+        expect(options).to eq([
+          ["1100, 2304 Fux Claudio", fux.id.to_s],
+          ["2304 Abt Anna", abt.id.to_s],
+          ["2304 Zen Zora", fachperson_produkte.id.to_s]
+        ])
+      end
     end
   end
 
