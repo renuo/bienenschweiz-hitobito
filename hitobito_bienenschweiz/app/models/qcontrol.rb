@@ -61,6 +61,7 @@ class Qcontrol < ApplicationRecord
   #   latest_distinct.where(["YEAR(`qcontrols`.control_date) >= ?", year])
   # }
 
+  scope :list, -> { order(control_date: :desc, id: :desc) }
   scope :before, ->(date) { where(arel_table[:control_date].lt(date)) }
   scope :orphan, -> { where(person: nil) }
   scope :from_yesterday, -> { where(updated_at: 1.day.ago..Time.zone.now) }

@@ -11,6 +11,16 @@ describe Qcontrol do
   let(:group) { groups(:aarau_und_umgebung) }
   let(:person) { Fabricate(:person) }
 
+  describe ".list" do
+    it "orders by control date, newest first" do
+      older = Fabricate(:qcontrol, person:, group:, control_date: Date.new(2024, 4, 1))
+      newest = Fabricate(:qcontrol, person:, group:, control_date: Date.new(2026, 5, 1))
+      middle = Fabricate(:qcontrol, person:, group:, control_date: Date.new(2025, 4, 1))
+
+      expect(person.qcontrols.list).to eq([newest, middle, older])
+    end
+  end
+
   describe "#previous_qcontrol" do
     subject(:qcontrol) do
       Fabricate(:qcontrol, person: person, group: group,
