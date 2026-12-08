@@ -56,4 +56,18 @@ RSpec.describe Event::Participation do
     matching = participation.answers.select { |a| a.question_id == everyone_question.id }
     expect(matching.size).to eq(1)
   end
+
+  describe "#destroy" do
+    let(:invitation) { Fabricate(:feedback_invitation) }
+    let(:participation) { invitation.participation }
+
+    it "removes the participation's feedback invitations and their answers" do
+      Fabricate(:feedback_answer, feedback_invitation: invitation)
+
+      expect { participation.destroy! }
+        .to change { FeedbackInvitation.count }.by(-1)
+        .and change { FeedbackAnswer.count }.by(-1)
+      expect(Event::Participation.exists?(participation.id)).to be(false)
+    end
+  end
 end
