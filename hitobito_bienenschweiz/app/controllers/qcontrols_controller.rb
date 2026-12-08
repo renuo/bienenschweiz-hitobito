@@ -69,7 +69,7 @@ class QcontrolsController < CrudController
   end
 
   def sektion_codes(roles)
-    roles.filter_map { |role| role.group.parent&.code }.uniq.sort
+    roles.filter_map { |role| role.group.parent.code }.uniq.sort
   end
 
   def inspector_label(person, codes)
