@@ -28,6 +28,7 @@ module HitobitoBienenschweiz
 
       Group.include Bienenschweiz::Group
       Person.include Bienenschweiz::Person
+      PersonalDocument.include Bienenschweiz::PersonalDocument
       Role.include Bienenschweiz::Role
       PeopleController.prepend Bienenschweiz::PeopleController
       GroupDecorator.prepend Bienenschweiz::GroupDecorator

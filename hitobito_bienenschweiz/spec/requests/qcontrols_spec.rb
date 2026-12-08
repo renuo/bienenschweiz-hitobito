@@ -54,6 +54,14 @@ RSpec.describe QcontrolsController, type: :request do
       end
     end
 
+    it "lists the qcontrols with the newest control date first" do
+      get group_person_qcontrols_path(sektion, beekeeper)
+      dates = Capybara.string(response.body).all("tbody tr").map do |row|
+        row.text[/\d{2}\.\d{2}\.\d{4}/]
+      end
+      expect(dates).to eq(%w[01.04.2023 01.03.2023 01.02.2023 01.01.2023])
+    end
+
     context "with a qcontrol that has an uploaded document" do
       let!(:qcontrol_with_doc) {
         q = Fabricate(:qcontrol, person: beekeeper, inspector: fachperson_produkte, group: sektion,
