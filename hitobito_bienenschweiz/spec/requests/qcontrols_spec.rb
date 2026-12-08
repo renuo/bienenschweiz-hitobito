@@ -129,14 +129,15 @@ RSpec.describe QcontrolsController, type: :request do
         add_fachperson_produkte(abt, sektion)
       end
 
-      it "lists each person once with sektion codes, sorted by lowest code and name" do
+      it "lists each person once per sektion, sorted by sektion code and name" do
         get new_group_person_qcontrol_path(sektion, beekeeper)
 
         options = Capybara.string(response.body)
           .all("select#qcontrol_inspector_id option").map { |o| [o.text, o.value] }
         expect(options).to eq([
-          ["1100, 2304 Fux Claudio", fux.id.to_s],
+          ["1100 Fux Claudio", fux.id.to_s],
           ["2304 Abt Anna", abt.id.to_s],
+          ["2304 Fux Claudio", fux.id.to_s],
           ["2304 Zen Zora", fachperson_produkte.id.to_s]
         ])
       end
