@@ -8,6 +8,11 @@
 module Bienenschweiz::Event::Participation
   extend ActiveSupport::Concern
 
+  prepended do
+    has_many :feedback_invitations, foreign_key: :participation_id, inverse_of: :participation,
+      dependent: :destroy
+  end
+
   # Overrides core so registering as a leader/participant does not build answer
   # stubs for questions marked relevant only for the other role.
   def init_answers

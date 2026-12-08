@@ -901,4 +901,30 @@ RSpec.describe "Event::ParticipationsController", type: :request do
       end
     end
   end
+
+  describe "DELETE #destroy as the participant (selbst abmelden)" do
+    let(:participant) { Fabricate(:person) }
+    let!(:participation) { add_participant(participant) }
+    let!(:round) { Fabricate(:feedback_round, event: course) }
+    let(:invitation) { round.feedback_invitations.find_by!(participation:) }
+
+    before do
+      course.update!(applications_cancelable: true, application_closing_at: nil)
+      Fabricate(:feedback_answer, feedback_invitation: invitation)
+      sign_in(participant)
+    end
+
+    subject(:cancel_participation) do
+      delete group_event_participation_path(group, course, participation)
+    end
+
+    it "removes the participation along with its feedback invitations and answers" do
+      expect { cancel_participation }
+        .to change { Event::Participation.exists?(participation.id) }.from(true).to(false)
+        .and change { FeedbackInvitation.exists?(invitation.id) }.from(true).to(false)
+        .and change { FeedbackAnswer.where(feedback_invitation_id: invitation.id).count }.by(-1)
+
+      expect(response).to redirect_to(group_event_path(group, course))
+    end
+  end
 end
