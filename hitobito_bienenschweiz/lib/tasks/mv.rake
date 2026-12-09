@@ -513,6 +513,21 @@ namespace :mv do
         belongs_to :intern_structure
       end
 
+      class MvQcontrol < MvRecord
+        self.table_name = "qcontrols"
+      end
+
+      # Running Siegelimker memberships whose qualification (from the last passed qcontrol)
+      # has expired are ended on the expiry date, as they would fail the qualification check.
+      siegelimker_validity = QualificationKind.joins(:translations)
+        .find_by!(qualification_kind_translations: {label: "Qualifikation Siegelimker/in"})
+        .validity
+      siegelimker_expiry = MvQcontrol.where(control_state: %w[passed partially_passed])
+        .where.not(member_id: nil)
+        .group(:member_id)
+        .maximum(:control_date)
+        .transform_values { |date| (date + siegelimker_validity.years).end_of_year }
+
       admin = Person.find(1)
       scope = Membership
       total = scope.count
@@ -547,13 +562,24 @@ namespace :mv do
 
         role_id = membership.id + ROLE_ID_OFFSET
         role = person.roles.with_inactive.where(id: role_id).first_or_initialize
-        role.update(type: role_type.sti_name,
+        role.assign_attributes(type: role_type.sti_name,
           group: group,
           start_on: membership.valid_from,
           end_on: membership.valid_until,
           created_at: membership.created_at,
           updated_at: membership.updated_at)
-        role.save!
+        expiry = siegelimker_expiry[membership.member_id]
+        if role_type == Group::Siegelimker::Siegelimker && expiry&.past? &&
+            (role.end_on.nil? || role.end_on >= Date.current) &&
+            (role.start_on.nil? || role.start_on <= expiry)
+          role.end_on = expiry
+        end
+        # Ended roles are imported even if the person lacks the qualification the role requires.
+        if role.end_on && role.end_on < Date.current
+          role.save(validate: false)
+        else
+          role.save!
+        end
         mapped_count += 1
       rescue StandardError => e
         puts e.message
@@ -565,9 +591,27 @@ namespace :mv do
       end
     end
 
-    desc "Create qualifications from imported Fachperson roles and Siegelimker qcontrols " \
-         "(run after roles and quality_controls)"
+    desc "Create qualifications from MV Fachperson memberships and Siegelimker qcontrols " \
+         "(run after quality_controls and before roles, which require these qualifications)"
     task qualifications: :environment do
+      class MvRecord < ApplicationRecord
+        self.abstract_class = true
+        connects_to database: {reading: :mv, writing: :mv}
+      end
+
+      class MvRole < MvRecord
+        self.table_name = "roles"
+      end
+
+      class InternStructure < MvRecord
+        enum :structure_type, {verein: 1, verband: 2, sektion: 3}
+      end
+
+      class Membership < MvRecord
+        belongs_to :role, class_name: "MvRole"
+        belongs_to :intern_structure
+      end
+
       find_kind = lambda do |label|
         QualificationKind.joins(:translations)
           .find_by!(qualification_kind_translations: {label: "Qualifikation #{label}"})
@@ -579,23 +623,33 @@ namespace :mv do
       end
 
       # Fachpersonen keep their qualification forever, even if the role has ended.
-      # The start date is the start of their oldest role of that kind.
-      {
+      # The start date is the start of their oldest membership of that kind. The memberships
+      # are read from MV, since the roles task needs the qualifications to create the roles.
+      fachperson_labels = {
         Group::Fachpersonen::FachpersonBildung => "Fachperson Bildung",
         Group::Fachpersonen::FachpersonProdukte => "Fachperson Produkte",
         Group::Fachpersonen::FachpersonZuchtVermehrung => "Fachperson Zucht"
-      }.each do |role_type, label|
+      }
+      fachperson_starts = Hash.new { |h, role_type| h[role_type] = {} }
+      Membership.includes(:role, :intern_structure).find_each do |membership|
+        role_type, _group = importable_role(membership)
+        next unless fachperson_labels.key?(role_type) && imported_member?(membership.member_id)
+
+        person_id = membership.member_id + MEMBER_ID_OFFSET
+        start_at = membership.valid_from || membership.created_at.to_date
+        starts = fachperson_starts[role_type]
+        starts[person_id] = [starts[person_id], start_at].compact.min
+      end
+
+      fachperson_labels.each do |role_type, label|
         kind = find_kind.call(label)
         count = 0
-        Role.with_inactive.where(type: role_type.sti_name)
-          .group(:person_id)
-          .pluck(:person_id, Arel.sql("MIN(COALESCE(start_on, created_at::date))"))
-          .each do |person_id, start_at|
-            upsert.call(person_id, kind, start_at)
-            count += 1
-          rescue StandardError => e
-            puts "Error creating #{label} qualification for person #{person_id}: #{e.message}"
-          end
+        fachperson_starts[role_type].each do |person_id, start_at|
+          upsert.call(person_id, kind, start_at)
+          count += 1
+        rescue StandardError => e
+          puts "Error creating #{label} qualification for person #{person_id}: #{e.message}"
+        end
         puts "Created #{count} #{label} qualifications"
       end
 
@@ -663,6 +717,11 @@ namespace :mv do
 
       class User < KasRecord
       end
+
+      # The qcontrol callbacks are meant for new qcontrols, not legacy data: the qualifications
+      # task creates the Siegelimker qualifications and imported roles must not be ended.
+      Qcontrol.skip_callback(:save, :after, :create_siegelimker_qualification)
+      Qcontrol.skip_callback(:create, :after, :update_beekeeper_role)
 
       # upsert_all skips callbacks (qcontrols send notification mails on create)
       # and validations, imports the data as-is and is idempotent.
