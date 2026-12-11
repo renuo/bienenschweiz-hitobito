@@ -24,6 +24,9 @@ namespace :mv do
     # Codes of the sektionen below "9000 Unzugeordnete" that are not imported.
     # Their memberships are not imported either.
     SKIPPED_SEKTION_CODES = [211, 216, 225, 226, 1106, 1110, 1810, 1815, 9002, 21_400].freeze
+    # Role codes (name_t) of the MV Imkerausbildungen (Imkerbildung_Start_* and Imkerbildung
+    # Kursausweis Modul 1 - 5) that are imported as tags named after the role.
+    AUSBILDUNG_ROLES = /\A(IB_(\d+|F)|IK)\z/
 
     desc "Import the MV members that have at least one imported role or a running " \
          "magazine subscription in the selectline CSV export (run after groups)"
@@ -366,13 +369,16 @@ namespace :mv do
         when "INS", "KP-prov"
           # marked as archived and ignored
           -1
-        when /IB_(\d+|F)/, "Kaderkurs 0"
-          # needs to be mapped to courses later
-          -1
         when "FA", "FA_F"
           # imported as qualifications by the qualifications task
           -1
-        when "IK", "BS_EK", /BS_VK_B\d/
+        when AUSBILDUNG_ROLES
+          # imported as tags by the ausbildung_tags task
+          -1
+        when "Kaderkurs 0"
+          # needs to be mapped to courses later
+          -1
+        when "BS_EK", /BS_VK_B\d/
           # needs to be mapped to qualifications later
           -1
         when "EV"
@@ -407,7 +413,10 @@ namespace :mv do
         when "HAN", "INS", "BEA", "SM"
           # marked as archived and ignored
           -1
-        when /IB_\d+/, "Kaderkurs 0"
+        when AUSBILDUNG_ROLES
+          # imported as tags by the ausbildung_tags task
+          -1
+        when "Kaderkurs 0"
           # needs to be mapped to courses later
           -1
         when "INSP"
@@ -702,6 +711,41 @@ namespace :mv do
           puts "Error creating Siegelimker qualification for person #{person_id}: #{e.message}"
         end
       puts "Created #{count} Siegelimker qualifications"
+    end
+
+    desc "Tag people with the names of their MV Ausbildung memberships (run after members)"
+    task ausbildung_tags: :environment do
+      class MvRecord < ApplicationRecord
+        self.abstract_class = true
+        connects_to database: {reading: :mv, writing: :mv}
+      end
+
+      class MvRole < MvRecord
+        self.table_name = "roles"
+      end
+
+      class Membership < MvRecord
+        belongs_to :role, class_name: "MvRole"
+      end
+
+      roles = MvRole.all.select { |role| AUSBILDUNG_ROLES.match?(role.name_t) }
+      count = 0
+      roles.each do |role|
+        tag = ActsAsTaggableOn::Tag.find_or_create_by!(name: role.name.strip)
+        member_ids = Membership.where(role_id: role.id).distinct.pluck(:member_id)
+        member_ids.select { |member_id| imported_member?(member_id) }.each do |member_id|
+          ActsAsTaggableOn::Tagging.find_or_create_by!(
+            tag:,
+            taggable_type: Person.sti_name,
+            taggable_id: member_id + MEMBER_ID_OFFSET,
+            context: "tags"
+          )
+          count += 1
+        rescue StandardError => e
+          puts "Error tagging person of member #{member_id} with #{tag.name}: #{e.message}"
+        end
+      end
+      puts "Created #{count} taggings for #{roles.count} Ausbildungen"
     end
 
     task :quality_controls, [:redo_docs] => :environment do |t, args|

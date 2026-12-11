@@ -20,6 +20,7 @@ pushd hitobito_bienenschweiz
   direnv exec bin/rails "mv:import:members[../hitobito_bienenschweiz/export_abo.csv]"
   direnv exec bin/rails mv:import:quality_controls
   direnv exec bin/rails mv:import:qualifications
+  direnv exec bin/rails mv:import:ausbildung_tags
   direnv exec bin/rails mv:import:roles
   direnv exec bin/rails mv:import:supervisions
   direnv exec bin/rails mv:import:documents
