@@ -124,6 +124,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 1
     event_kind_id: 1
@@ -156,6 +157,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 2
     event_kind_id: 2
@@ -188,6 +190,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 3
     event_kind_id: 3
@@ -210,9 +213,9 @@ event_kinds:
     zone: *1
     time: 2026-05-16 16:23:50.104790000 Z
   updated_at: !ruby/object:ActiveSupport::TimeWithZone
-    utc: 2026-07-13 13:29:05.936172000 Z
+    utc: 2026-11-23 09:48:35.054700000 Z
     zone: *1
-    time: 2026-07-13 15:29:05.936172000 Z
+    time: 2026-11-23 10:48:35.054700000 Z
   deleted_at:
   minimum_age:
   kind_category_id: 2
@@ -230,9 +233,9 @@ event_kinds:
       zone: *1
       time: 2026-05-16 16:23:50.108415000 Z
     updated_at: !ruby/object:ActiveSupport::TimeWithZone
-      utc: 2026-06-01 20:33:48.241143000 Z
+      utc: 2026-11-23 09:48:35.056265000 Z
       zone: *1
-      time: 2026-06-01 22:33:48.241143000 Z
+      time: 2026-11-23 10:48:35.056265000 Z
     label: Basiskurs Imkern
     short_name: Basiskurs Imkern
     general_information: ''
@@ -253,6 +256,7 @@ event_kinds:
   kas_fee_code:
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 5
     event_kind_id: 5
@@ -285,6 +289,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 6
     event_kind_id: 6
@@ -317,6 +322,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 7
     event_kind_id: 7
@@ -349,6 +355,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 8
     event_kind_id: 8
@@ -381,6 +388,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 9
     event_kind_id: 9
@@ -413,6 +421,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 10
     event_kind_id: 10
@@ -445,6 +454,7 @@ event_kinds:
   kas_fee_code: '110'
   kas_fixed_fee: true
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 11
     event_kind_id: 11
@@ -477,6 +487,7 @@ event_kinds:
   kas_fee_code: ''
   kas_fixed_fee: false
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 12
     event_kind_id: 12
@@ -509,6 +520,7 @@ event_kinds:
   kas_fee_code: '110'
   kas_fixed_fee: true
   kas_instructor_fees: false
+  grants_trial_subscription: false
   translations:
   - id: 13
     event_kind_id: 13
@@ -716,6 +728,33 @@ qualification_kinds:
       time: 2026-07-12 21:24:25.015131000 Z
     label: Imker mit Fachausweis
     description: Hat die Imkerbildung absolviert.
+- id: 8
+  validity:
+  created_at: !ruby/object:ActiveSupport::TimeWithZone
+    utc: 2026-12-11 10:26:35.099205000 Z
+    zone: *1
+    time: 2026-12-11 11:26:35.099205000 Z
+  updated_at: !ruby/object:ActiveSupport::TimeWithZone
+    utc: 2026-12-11 10:26:35.099205000 Z
+    zone: *1
+    time: 2026-12-11 11:26:35.099205000 Z
+  deleted_at:
+  reactivateable:
+  required_training_days:
+  translations:
+  - id: 8
+    qualification_kind_id: 8
+    locale: de
+    created_at: !ruby/object:ActiveSupport::TimeWithZone
+      utc: 2026-12-11 10:26:35.103297000 Z
+      zone: *1
+      time: 2026-12-11 11:26:35.103297000 Z
+    updated_at: !ruby/object:ActiveSupport::TimeWithZone
+      utc: 2026-12-11 10:26:35.103297000 Z
+      zone: *1
+      time: 2026-12-11 11:26:35.103297000 Z
+    label: Imker mit Fachausweis - F
+    description: Hat Imkerausbildung abgeschlossen
 event_kind_qualification_kinds:
 - id: 39
   event_kind_id: 5
@@ -727,13 +766,6 @@ event_kind_qualification_kinds:
 - id: 45
   event_kind_id: 1
   qualification_kind_id: 4
-  category: qualification
-  role: participant
-  grouping:
-  validity: valid_or_expired
-- id: 46
-  event_kind_id: 4
-  qualification_kind_id: 1
   category: qualification
   role: participant
   grouping:
@@ -794,3 +826,10 @@ event_kind_qualification_kinds:
   role: participant
   grouping: 1
   validity: valid
+- id: 61
+  event_kind_id: 4
+  qualification_kind_id: 1
+  category: qualification
+  role: participant
+  grouping:
+  validity: valid_or_expired
