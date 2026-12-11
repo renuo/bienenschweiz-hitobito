@@ -591,3 +591,7 @@ de:
   admins:
     show:
       bees: BienenSchweiz
+  devise:
+    sessions:
+      oauth_info:
+        sign_in: Anmelden mit BEECOR
