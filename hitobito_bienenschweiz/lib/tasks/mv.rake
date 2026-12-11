@@ -369,7 +369,10 @@ namespace :mv do
         when /IB_(\d+|F)/, "Kaderkurs 0"
           # needs to be mapped to courses later
           -1
-        when "FA", "FA_F", "IK", "BS_EK", /BS_VK_B\d/
+        when "FA", "FA_F"
+          # imported as qualifications by the qualifications task
+          -1
+        when "IK", "BS_EK", /BS_VK_B\d/
           # needs to be mapped to qualifications later
           -1
         when "EV"
@@ -591,8 +594,9 @@ namespace :mv do
       end
     end
 
-    desc "Create qualifications from MV Fachperson memberships and Siegelimker qcontrols " \
-         "(run after quality_controls and before roles, which require these qualifications)"
+    desc "Create qualifications from MV Fachperson and Fachausweis memberships and Siegelimker " \
+         "qcontrols (run after quality_controls and before roles, which require these " \
+         "qualifications)"
     task qualifications: :environment do
       class MvRecord < ApplicationRecord
         self.abstract_class = true
@@ -645,6 +649,34 @@ namespace :mv do
         kind = find_kind.call(label)
         count = 0
         fachperson_starts[role_type].each do |person_id, start_at|
+          upsert.call(person_id, kind, start_at)
+          count += 1
+        rescue StandardError => e
+          puts "Error creating #{label} qualification for person #{person_id}: #{e.message}"
+        end
+        puts "Created #{count} #{label} qualifications"
+      end
+
+      # Imker/innen mit Fachausweis (FA and FA-F) keep their qualification forever. The start date
+      # is the start of their oldest membership of that kind.
+      fachausweis_labels = {
+        "FA" => "Imker mit Fachausweis",
+        "FA_F" => "Imker mit Fachausweis - F"
+      }
+      fachausweis_labels.each do |name_t, label|
+        kind = QualificationKind.joins(:translations)
+          .find_by!(qualification_kind_translations: {label:})
+        starts = {}
+        Membership.joins(:role).where(roles: {name_t:}).find_each do |membership|
+          next unless imported_member?(membership.member_id)
+
+          person_id = membership.member_id + MEMBER_ID_OFFSET
+          start_at = membership.valid_from || membership.created_at.to_date
+          starts[person_id] = [starts[person_id], start_at].compact.min
+        end
+
+        count = 0
+        starts.each do |person_id, start_at|
           upsert.call(person_id, kind, start_at)
           count += 1
         rescue StandardError => e
