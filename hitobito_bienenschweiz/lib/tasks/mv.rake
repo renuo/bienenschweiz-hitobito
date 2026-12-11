@@ -676,7 +676,8 @@ namespace :mv do
         kind = QualificationKind.joins(:translations)
           .find_by!(qualification_kind_translations: {label:})
         starts = {}
-        Membership.joins(:role).where(roles: {name_t:}).find_each do |membership|
+        memberships = Membership.joins(:role).where(roles: {name_t:}).where.not(member_id: nil)
+        memberships.find_each do |membership|
           next unless imported_member?(membership.member_id)
 
           person_id = membership.member_id + MEMBER_ID_OFFSET
@@ -732,7 +733,8 @@ namespace :mv do
       count = 0
       roles.each do |role|
         tag = ActsAsTaggableOn::Tag.find_or_create_by!(name: role.name.strip)
-        member_ids = Membership.where(role_id: role.id).distinct.pluck(:member_id)
+        member_ids = Membership.where(role_id: role.id).where.not(member_id: nil)
+          .distinct.pluck(:member_id)
         member_ids.select { |member_id| imported_member?(member_id) }.each do |member_id|
           ActsAsTaggableOn::Tagging.find_or_create_by!(
             tag:,
