@@ -7,7 +7,7 @@ Combined wagon and composition repository for the Bienenschweiz Hitobito instanc
 | Branch  | Domain                                             | Deployment |
 | ------- | -------------------------------------------------- | ---------- |
 | develop | https://bienenschweiz-hitobito-develop.renuoapp.ch | auto       |
-| main    | TODO                                               | release    |
+| main    | https://beecor.bienen.ch                           | release    |
 
 
 ## Setup
