@@ -1,8 +1,8 @@
 # Data Migration
 
  1. Get production database backup from
-    [https://db-backups.renuo.ch/projects/143/databases/164](vdrb-kas) and
-    [https://db-backups.renuo.ch/projects/144/databases/166](vdrb-mv)
+    [vdrb-kas](https://db-backups.renuo.ch/projects/143/databases/253) and
+    [vdrb-mv](https://db-backups.renuo.ch/projects/144/databases/254)(vdrb-mv)
 
  2. Restore backup:
     ```

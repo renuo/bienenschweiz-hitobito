@@ -24,9 +24,16 @@ namespace :mv do
     # Codes of the sektionen below "9000 Unzugeordnete" that are not imported.
     # Their memberships are not imported either.
     SKIPPED_SEKTION_CODES = [211, 216, 225, 226, 1106, 1110, 1810, 1815, 9002, 21_400].freeze
+    # Role codes (name_t) of the MV Imkerausbildungen (Imkerbildung_Start_* and Imkerbildung
+    # Kursausweis Modul 1 - 5) that are imported as tags named after the role.
+    AUSBILDUNG_ROLES = /\A(IB_(\d+|F)|IK)\z/
+    # Role codes (name_t) of the MV Imker/in mit eidg. FA memberships that are imported as
+    # qualifications.
+    FACHAUSWEIS_ROLES = %w[FA FA_F].freeze
 
-    desc "Import the MV members that have at least one imported role or a running " \
-         "magazine subscription in the selectline CSV export (run after groups)"
+    desc "Import the MV members that have at least one imported role, Fachausweis or " \
+         "Ausbildung, or a running magazine subscription in the selectline CSV export " \
+         "(run after groups)"
     task :members, [:abo_path] => :environment do |_, args|
       require "csv"
 
@@ -78,17 +85,27 @@ namespace :mv do
       end
 
       # The old system contains a lot of people that should not be taken over. Only members with
-      # a membership that is imported as role (see the roles task) or with a running magazine
-      # subscription are imported. All other data of excluded members is skipped by the later tasks.
+      # a membership that is imported as role (see the roles task), as Fachausweis qualification
+      # (see the qualifications task), as Ausbildung tag (see the ausbildung_tags task) or with a
+      # running magazine subscription are imported. All other data of excluded members is skipped
+      # by the later tasks.
       role_member_ids = Membership.includes(:role, :intern_structure).find_each.filter_map do |membership|
         membership.member_id if importable_role(membership)
       end.to_set
+      ausbildung_role_ids = MvRole.all.select do |role|
+        FACHAUSWEIS_ROLES.include?(role.name_t) || AUSBILDUNG_ROLES.match?(role.name_t)
+      end.map(&:id)
+      ausbildung_member_ids = Membership.where(role_id: ausbildung_role_ids)
+        .where.not(member_id: nil).distinct.pluck(:member_id).to_set
       subscriber_member_ids = subscription_customer_numbers(abo_path).filter_map do |number|
         ids = selectline_member_ids[number]
         ids.first if ids&.one?
       end.to_set
       puts "Members with imported roles: #{role_member_ids.count}, " \
-           "with running subscriptions but without roles: #{(subscriber_member_ids - role_member_ids).count}"
+           "with Fachausweis or Ausbildung but without roles: " \
+           "#{(ausbildung_member_ids - role_member_ids).count}, " \
+           "with running subscriptions but without roles or Ausbildung: " \
+           "#{(subscriber_member_ids - role_member_ids - ausbildung_member_ids).count}"
 
       # MV tagged ad boards (Werbetafeln) with one membership per board. They are imported as
       # the number of active memberships, the 2015-2017 boards are counted as legacy boards.
@@ -168,8 +185,10 @@ namespace :mv do
       scope = Member.all.includes(:login)
       # scope = scope.limit(10)
       scope = scope.where(robinson: false)
-      scope = scope.where(id: (role_member_ids | subscriber_member_ids).to_a)
-      puts "Excluding #{Member.where(robinson: false).count - scope.count} members without roles or subscriptions"
+      imported_member_ids = role_member_ids | ausbildung_member_ids | subscriber_member_ids
+      scope = scope.where(id: imported_member_ids.to_a)
+      puts "Excluding #{Member.where(robinson: false).count - scope.count} members without " \
+           "roles, Fachausweis, Ausbildung or subscriptions"
       scope.find_each do |member|
         total_count += 1
         new_id = member.id + ::MEMBER_ID_OFFSET # offset to not conflict with admin or test data
@@ -366,10 +385,16 @@ namespace :mv do
         when "INS", "KP-prov"
           # marked as archived and ignored
           -1
-        when /IB_(\d+|F)/, "Kaderkurs 0"
+        when *FACHAUSWEIS_ROLES
+          # imported as qualifications by the qualifications task
+          -1
+        when AUSBILDUNG_ROLES
+          # imported as tags by the ausbildung_tags task
+          -1
+        when "Kaderkurs 0"
           # needs to be mapped to courses later
           -1
-        when "FA", "FA_F", "IK", "BS_EK", /BS_VK_B\d/
+        when "BS_EK", /BS_VK_B\d/
           # needs to be mapped to qualifications later
           -1
         when "EV"
@@ -404,7 +429,10 @@ namespace :mv do
         when "HAN", "INS", "BEA", "SM"
           # marked as archived and ignored
           -1
-        when /IB_\d+/, "Kaderkurs 0"
+        when AUSBILDUNG_ROLES
+          # imported as tags by the ausbildung_tags task
+          -1
+        when "Kaderkurs 0"
           # needs to be mapped to courses later
           -1
         when "INSP"
@@ -591,8 +619,9 @@ namespace :mv do
       end
     end
 
-    desc "Create qualifications from MV Fachperson memberships and Siegelimker qcontrols " \
-         "(run after quality_controls and before roles, which require these qualifications)"
+    desc "Create qualifications from MV Fachperson and Fachausweis memberships and Siegelimker " \
+         "qcontrols (run after quality_controls and before roles, which require these " \
+         "qualifications)"
     task qualifications: :environment do
       class MvRecord < ApplicationRecord
         self.abstract_class = true
@@ -653,6 +682,35 @@ namespace :mv do
         puts "Created #{count} #{label} qualifications"
       end
 
+      # Imker/innen mit Fachausweis (FA and FA-F) keep their qualification forever. The start date
+      # is the start of their oldest membership of that kind.
+      fachausweis_labels = {
+        "FA" => "Imker mit Fachausweis",
+        "FA_F" => "Imker mit Fachausweis - F"
+      }
+      fachausweis_labels.each do |name_t, label|
+        kind = QualificationKind.joins(:translations)
+          .find_by!(qualification_kind_translations: {label:})
+        starts = {}
+        memberships = Membership.joins(:role).where(roles: {name_t:}).where.not(member_id: nil)
+        memberships.find_each do |membership|
+          next unless imported_member?(membership.member_id)
+
+          person_id = membership.member_id + MEMBER_ID_OFFSET
+          start_at = membership.valid_from || membership.created_at.to_date
+          starts[person_id] = [starts[person_id], start_at].compact.min
+        end
+
+        count = 0
+        starts.each do |person_id, start_at|
+          upsert.call(person_id, kind, start_at)
+          count += 1
+        rescue StandardError => e
+          puts "Error creating #{label} qualification for person #{person_id}: #{e.message}"
+        end
+        puts "Created #{count} #{label} qualifications"
+      end
+
       # Siegelimker are qualified by their last (partially) passed qcontrol. The finish date
       # is derived from the validity of the qualification kind.
       kind = find_kind.call("Siegelimker/in")
@@ -670,6 +728,42 @@ namespace :mv do
           puts "Error creating Siegelimker qualification for person #{person_id}: #{e.message}"
         end
       puts "Created #{count} Siegelimker qualifications"
+    end
+
+    desc "Tag people with the names of their MV Ausbildung memberships (run after members)"
+    task ausbildung_tags: :environment do
+      class MvRecord < ApplicationRecord
+        self.abstract_class = true
+        connects_to database: {reading: :mv, writing: :mv}
+      end
+
+      class MvRole < MvRecord
+        self.table_name = "roles"
+      end
+
+      class Membership < MvRecord
+        belongs_to :role, class_name: "MvRole"
+      end
+
+      roles = MvRole.all.select { |role| AUSBILDUNG_ROLES.match?(role.name_t) }
+      count = 0
+      roles.each do |role|
+        tag = ActsAsTaggableOn::Tag.find_or_create_by!(name: role.name.strip)
+        member_ids = Membership.where(role_id: role.id).where.not(member_id: nil)
+          .distinct.pluck(:member_id)
+        member_ids.select { |member_id| imported_member?(member_id) }.each do |member_id|
+          ActsAsTaggableOn::Tagging.find_or_create_by!(
+            tag:,
+            taggable_type: Person.sti_name,
+            taggable_id: member_id + MEMBER_ID_OFFSET,
+            context: "tags"
+          )
+          count += 1
+        rescue StandardError => e
+          puts "Error tagging person of member #{member_id} with #{tag.name}: #{e.message}"
+        end
+      end
+      puts "Created #{count} taggings for #{roles.count} Ausbildungen"
     end
 
     task :quality_controls, [:redo_docs] => :environment do |t, args|
