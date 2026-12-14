@@ -55,9 +55,13 @@ class QcontrolsController < CrudController
     @person.qcontrols.build
   end
 
+  # A person may be Fachperson Produkte in several sektionen, but is listed only once.
   def load_inspectors
-    @inspectors = Person.joins(:roles)
-      .where(roles: {type: [Group::Fachpersonen::FachpersonProdukte.sti_name]})
+    inspector_roles = Role.where(type: Group::Fachpersonen::FachpersonProdukte.sti_name)
+    @inspectors = Person
+      .where(id: inspector_roles.select(:person_id))
+      .order(:last_name, :first_name)
+      .map { |person| [[person.last_name, person.first_name].compact_blank.join(" "), person.id] }
   end
 
   def load_sektionen
