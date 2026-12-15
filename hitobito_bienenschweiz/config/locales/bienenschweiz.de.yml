@@ -595,3 +595,6 @@ de:
     sessions:
       oauth_info:
         sign_in: Anmelden mit BEECOR
+  second_factor_authentication:
+    new:
+      hint_unregistered_html: "Bitte scanne den QR-Code mit deinem Smartphone mittels Authenticator-App und gib den angezeigten Code an, um die Zwei-Faktor-Authentifizierung zu aktivieren. Noch keine Authenticator-App installiert? Wir empfehlen dir %{link}."

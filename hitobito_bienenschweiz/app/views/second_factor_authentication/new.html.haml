@@ -1,0 +1,19 @@
+-# Copyright (c) 2012-2026, BienenSchweiz. This file is part of
+-# hitobito_bienenschweiz and licensed under the Affero General Public License version 3
+-# or later. See the COPYING file at the top-level directory or at
+-# https://github.com/renuo/bienenschweiz-hitobito/tree/develop/hitobito_bienenschweiz
+
+-title t('.title')
+
+#new_totp
+  - unless pending_two_factor_person&.two_factor_authentication_registered?
+    %div.qr-code
+      %img{src: person_otp_qr_code(otp)}
+
+  %p.hint
+    - if pending_two_factor_person&.two_factor_authentication_registered?
+      = t('.hint_registered_html')
+    - else
+      = t('.hint_unregistered_html', link: link_to('Microsoft Authenticator', 'https://support.microsoft.com/de-de/authenticator/download-microsoft-authenticator'))
+
+  = render 'form'
