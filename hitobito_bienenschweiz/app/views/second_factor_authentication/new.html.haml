@@ -14,6 +14,6 @@
     - if pending_two_factor_person&.two_factor_authentication_registered?
       = t('.hint_registered_html')
     - else
-      = t('.hint_unregistered_html', link: link_to('Microsoft Authenticator', 'https://support.microsoft.com/de-de/authenticator/download-microsoft-authenticator'))
+      = t('.hint_unregistered_html', link: link_to('Microsoft Authenticator', t('.microsoft_authenticator_url')))
 
   = render 'form'
