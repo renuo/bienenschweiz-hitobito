@@ -50,6 +50,13 @@ describe Export::Pdf::Qcontrol::CertificateLetter do
       expect(text.join(" ")).to include("2026")
     end
 
+    it "left-aligns the date with the address block" do
+      runs = PDF::Reader.new(StringIO.new(letter.render)).pages.first.runs(merge: true)
+      date_run = runs.find { |run| run.text.include?("2026") }
+      name_run = runs.find { |run| run.text == "Maja Biene" }
+      expect(date_run.x).to be_within(0.01).of(name_run.x)
+    end
+
     context "when control_date is nil" do
       before { qcontrol.update_columns(control_date: nil) }
 

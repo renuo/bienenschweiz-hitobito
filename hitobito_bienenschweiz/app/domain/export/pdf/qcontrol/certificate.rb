@@ -33,9 +33,14 @@ module Export::Pdf::Qcontrol
       @qcontrol = qcontrol
     end
 
+    # Drawn on the canvas (whole page) so the absolute coordinates hold
+    # regardless of the margins of a document passed in, e.g. the
+    # certificate letter's 2.5cm margins when both are combined for print.
     def render
-      draw_address
-      draw_date
+      @pdf.canvas do
+        draw_address
+        draw_date
+      end
       @pdf.render
     end
 
