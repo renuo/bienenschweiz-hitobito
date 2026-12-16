@@ -72,6 +72,9 @@ de:
       group/themenbezogene_kontakte/supervisor:
         one: Supervisor
         other: Supervisoren
+      group/themenbezogene_kontakte/weitere_personen:
+        one: Weitere Personen
+        other: Weitere Personen
 
       group/apiservice:
         one: apiservice
