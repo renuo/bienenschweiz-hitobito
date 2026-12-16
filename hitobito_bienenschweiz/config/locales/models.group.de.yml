@@ -73,7 +73,7 @@ de:
         one: Supervisor
         other: Supervisoren
       group/themenbezogene_kontakte/weitere_personen:
-        one: Weitere Personen
+        one: Weitere Person
         other: Weitere Personen
 
       group/apiservice:

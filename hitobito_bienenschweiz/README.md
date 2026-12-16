@@ -28,7 +28,7 @@ of Bienenschweiz.
     * Händler: []
     * Inserenten: []
     * Supervisor: [:layer_and_below_read]
-    * Weitere Personen: []
+    * Weitere Person: []
   * apiservice
     * Veranstaltungen/Kurse: [:layer_and_below_events, :layer_and_below_read]
   * Mitarbeiter/in
