@@ -35,3 +35,4 @@ Gemfile.local
 Gemfile.local.lock
 
 # ignore .ruby-version which get's copied during `bin/setup` runs
+.ruby-version
