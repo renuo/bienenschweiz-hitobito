@@ -74,8 +74,9 @@ RSpec.describe PeopleController, type: :request do
     it "renders the show_email_on_website checkbox next to the email" do
       get edit_group_person_path(group, admin)
       expect(response).to have_http_status(:ok)
-      email_row = Capybara.string(response.body).find_field("person[email]").find(:xpath, "..")
-      expect(email_row).to have_field("person[show_email_on_website]", type: "checkbox")
+      email_row = Capybara.string(response.body)
+        .find_field("person[show_email_on_website]", type: "checkbox").find(:xpath, "../..")
+      expect(email_row).to have_text(admin.email)
       expect(email_row).to have_text("Auf Webseite anzeigen")
     end
   end

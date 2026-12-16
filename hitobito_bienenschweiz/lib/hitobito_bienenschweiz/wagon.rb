@@ -128,6 +128,7 @@ module HitobitoBienenschweiz
 
       PersonReadables.prepend Bienenschweiz::PersonReadables
       Sheet::Person.prepend Bienenschweiz::Sheet::Person
+      Ability.prepend Bienenschweiz::Ability
       Ability.store.register Bienenschweiz::PersonAbility
       Ability.store.register Bienenschweiz::GroupAbility
       Ability.store.register Bienenschweiz::RoleAbility
