@@ -7,9 +7,6 @@
 
 module Export::Pdf::Qcontrol
   class CertificateLetter
-    LOGO_WIDTH = 80
-    # original logo is 138x112 px
-    LOGO_HEIGHT = LOGO_WIDTH * 112.0 / 138
     # conservative height budget for cursor advancement after side-by-side signatures
     SIGNATURE_ADVANCE = 60
     FONT_SIZE = 10
@@ -24,7 +21,6 @@ module Export::Pdf::Qcontrol
     end
 
     def draw_all
-      draw_logo
       draw_address
       draw_date
       draw_title
@@ -54,15 +50,6 @@ module Export::Pdf::Qcontrol
       I18n.t("certificate_letter.#{key}", **opts)
     end
 
-    def draw_logo
-      pdf.image(logo_path, at: [pdf.bounds.width - LOGO_WIDTH, pdf.cursor], width: LOGO_WIDTH)
-      pdf.move_down(LOGO_HEIGHT + 16)
-    end
-
-    def logo_path
-      HitobitoBienenschweiz::Wagon.root.join("app/assets/images/logo_bw.png").to_s
-    end
-
     def draw_address
       address_lines.each { |line| pdf.text(line) }
       pdf.move_down(20)
@@ -86,7 +73,7 @@ module Export::Pdf::Qcontrol
 
     def draw_date
       date_str = qcontrol.control_date ? I18n.l(qcontrol.control_date, format: "%B %Y") : ""
-      pdf.text(t("date", date: date_str), align: :right)
+      pdf.text(t("date", date: date_str))
       pdf.move_down(14)
     end
 

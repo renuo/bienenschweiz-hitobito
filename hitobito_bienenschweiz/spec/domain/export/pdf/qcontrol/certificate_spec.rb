@@ -27,11 +27,35 @@ describe Export::Pdf::Qcontrol::Certificate do
 
   subject(:certificate) { described_class.new(qcontrol) }
 
+  # text => [x, y] of the runs on the last page (the certificate page)
+  def text_positions(pdf_bytes)
+    PDF::Reader.new(StringIO.new(pdf_bytes)).pages.last.runs(merge: true)
+      .to_h { |run| [run.text, [run.x.round(2), run.y.round(2)]] }
+  end
+
   describe "#render" do
     it "returns a non-empty PDF byte string" do
       result = certificate.render
       expect(result).to be_a(String)
       expect(result).to start_with("%PDF")
+    end
+
+    it "places the name at the template coordinates" do
+      expect(text_positions(certificate.render)["Maja Biene"])
+        .to eq(described_class::NAME_AT)
+    end
+
+    context "when drawn into the certificate letter's document" do
+      let(:letter) { Export::Pdf::Qcontrol::CertificateLetter.new(qcontrol) }
+
+      before { letter.draw_all }
+
+      it "places the text at the same positions as the standalone certificate" do
+        combined = described_class.new(qcontrol, document: letter.document).render
+
+        expect(text_positions(combined))
+          .to eq(text_positions(described_class.new(qcontrol).render))
+      end
     end
 
     context "when control_date is nil" do
