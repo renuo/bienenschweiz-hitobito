@@ -21,5 +21,9 @@ class Group::ThemenbezogeneKontakte < ::Group
     self.two_factor_authentication_enforced = true
   end
 
-  roles Haendler, Inserenten, Supervisor
+  class WeiterePersonen < ::Role
+    self.permissions = []
+  end
+
+  roles Haendler, Inserenten, Supervisor, WeiterePersonen
 end
