@@ -78,9 +78,12 @@ module Bienenschweiz::Event::ParticipationsController
     client = KasClient.new
     failed = []
     attempted = 0
+    instructor_ids = instructor_person_ids
     params[:fees]&.each do |person_id, years|
+      next unless instructor_ids.include?(person_id.to_i)
+
       years.each do |year, amount|
-        next if amount.blank? || amount.to_f.zero?
+        next unless amount.to_f.positive?
         attempted += 1
         create_instructor_fee(client, person_id, year, amount, failed)
       end
@@ -121,6 +124,10 @@ module Bienenschweiz::Event::ParticipationsController
       .includes(:participant)
       .preload(:roles)
       .distinct
+  end
+
+  def instructor_person_ids
+    instructor_participations.where(participant_type: Person.sti_name).map(&:participant_id)
   end
 
   def instructor_role_types
