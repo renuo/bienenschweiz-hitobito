@@ -747,6 +747,49 @@ RSpec.describe "Event::ParticipationsController", type: :request do
         end
       end
 
+      context "with a fee for a person who does not lead the course" do
+        let!(:leader) { Fabricate(:person) }
+        let!(:outsider) { Fabricate(:person) }
+        let(:year) { Time.zone.today.year.to_s }
+
+        before { add_leader(leader) }
+
+        it "does not send a fee for the outsider to KAS" do
+          post_instructor_fees(leader.id.to_s => {year => "100.00"},
+            outsider.id.to_s => {year => "5000.00"})
+          expect(WebMock).to have_requested(:post, "#{kas_base_url}/api/v1/fees")
+            .with { |req| JSON.parse(req.body)["fee"]["person_id"] == leader.id }.once
+          expect(WebMock).not_to have_requested(:post, "#{kas_base_url}/api/v1/fees")
+            .with { |req| JSON.parse(req.body)["fee"]["person_id"] == outsider.id }
+        end
+      end
+
+      context "with a fee for a participant of the course" do
+        let!(:participant) { Fabricate(:person) }
+
+        before do
+          participation = Fabricate(:event_participation, event: instructor_course,
+            participant: participant, active: true)
+          Fabricate(:"Event::Course::Role::Participant", participation: participation)
+        end
+
+        it "does not call the KAS API" do
+          post_instructor_fees(participant.id.to_s => {Time.zone.today.year.to_s => "100.00"})
+          expect(WebMock).not_to have_requested(:post, "#{kas_base_url}/api/v1/fees")
+        end
+      end
+
+      context "with a negative amount for a leader" do
+        let!(:leader) { Fabricate(:person) }
+
+        before { add_leader(leader) }
+
+        it "does not call the KAS API" do
+          post_instructor_fees(leader.id.to_s => {Time.zone.today.year.to_s => "-100.00"})
+          expect(WebMock).not_to have_requested(:post, "#{kas_base_url}/api/v1/fees")
+        end
+      end
+
       context "with no fees param submitted" do
         it "does not call the KAS API" do
           post create_kas_instructor_fees_group_event_participations_path(instructor_group,
