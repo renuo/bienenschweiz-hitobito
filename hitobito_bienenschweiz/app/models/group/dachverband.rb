@@ -10,6 +10,13 @@ class Group::Dachverband < ::Group
 
   self.event_types = [Event, Event::Course]
 
+  mounted_attr :event_self_registration_disabled, :boolean, default: false,
+    category: :registration_toggles
+  mounted_attr :course_self_registration_disabled, :boolean, default: false,
+    category: :registration_toggles
+  mounted_attr :group_self_registration_disabled, :boolean, default: false,
+    category: :registration_toggles
+
   self.default_children = [Group::Mitglieder, Group::Zentralvorstand, Group::Shop,
     Group::BienenZeitung, Group::ThemenbezogeneKontakte, Group::Apiservice, Group::Mitarbeiter]
 
