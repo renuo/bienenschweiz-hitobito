@@ -1,0 +1,44 @@
+-#  Copyright (c) 2012-2026, BienenSchweiz. This file is part of
+-#  hitobito_bienenschweiz and licensed under the Affero General Public License version 3
+-#  or later. See the COPYING file at the top-level directory or at
+-#  https://github.com/renuo/bienenschweiz-hitobito/tree/develop/hitobito_bienenschweiz.
+
+-# Copy of the core view. Only change: the login and registration forms are hidden
+-# when no application is possible (closed, full or self registration disabled).
+
+- content_for(:head) do
+  %meta{name: "description", content: t(".meta_description", application_name: Settings.application.name)}
+
+- title entry.to_s
+
+#main{data: { turbo: 'false' }}
+  .row
+    %article.col-lg-7
+      = render 'attrs_primary'
+
+      = render 'events/attachments'
+
+      = render_extensions 'show_left'
+
+    %aside.col-lg-5
+      = render 'events/attrs_contact'
+
+      - if render_application_attrs?
+        = render 'events/attrs_application', external_applications: false
+
+      = render_extensions 'show_right'
+
+  - if entry.application_possible?
+    %h1
+      = t('event.register.index.sign_in')
+
+    = render 'devise/sessions/info'
+
+    .row
+      %article.col-lg-7
+        %h3= t('event.register.index.login')
+        = render 'devise/sessions/form', autofocus_login: false
+
+      %article.col-lg-5
+        %h3= t('event.register.index.no_login')
+        = render 'event/register/email_check'

@@ -86,6 +86,10 @@ de:
     attributes:
       group:
         member_count: Mitgliederanzahl
+      group/dachverband:
+        event_self_registration_disabled: Selbstanmeldung für Veranstaltungen deaktivieren
+        course_self_registration_disabled: Selbstanmeldung für Kurse deaktivieren
+        group_self_registration_disabled: Selbstregistrierung in hitobito deaktivieren
       event/kind:
         abbreviation: Kürzel
       event/kind_category:
@@ -599,3 +603,8 @@ de:
     new:
       hint_unregistered_html: "Bitte scanne den QR-Code mit deinem Smartphone mittels Authenticator-App und gib den angezeigten Code an, um die Zwei-Faktor-Authentifizierung zu aktivieren. Noch keine Authenticator-App installiert? Wir empfehlen dir %{link}."
       microsoft_authenticator_url: https://support.microsoft.com/de-de/authenticator/download-microsoft-authenticator
+
+  mounted_attributes:
+    form_tabs:
+      group/dachverband:
+        registration_toggles: Selbstanmeldung

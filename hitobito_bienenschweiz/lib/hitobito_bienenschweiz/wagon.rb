@@ -27,6 +27,8 @@ module HitobitoBienenschweiz
       JobManager.wagon_jobs += [QcontrolsVerifierJob]
 
       Group.include Bienenschweiz::Group
+      Group.prepend Bienenschweiz::GroupSelfRegistration
+      Group.singleton_class.prepend Bienenschweiz::GroupSelfRegistration::ClassMethods
       Person.include Bienenschweiz::Person
       PersonalDocument.include Bienenschweiz::PersonalDocument
       Role.include Bienenschweiz::Role
@@ -101,6 +103,8 @@ module HitobitoBienenschweiz
       Export::Tabular::Events::List.prepend Bienenschweiz::Export::Tabular::Events::List
       Event.used_attributes += [:group_ids]
       Event.include Bienenschweiz::Event::EventType
+      Event.prepend Bienenschweiz::Event::SelfRegistration
+      Event.singleton_class.prepend Bienenschweiz::Event::SelfRegistration::ClassMethods
       Event.used_attributes += [:event_type]
       EventsController.permitted_attrs += [:event_type]
       # Event::Course keeps its own copy of used_attributes, so remove from both.
