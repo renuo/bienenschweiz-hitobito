@@ -30,4 +30,21 @@ describe Bienenschweiz::GroupSelfRegistration do
     expect(Group.self_registration_active).to be_empty
     expect(group.reload.self_registration_role_type).to be_present
   end
+
+  it "stays inactive for groups without self registration when enabled" do
+    other = groups(:root)
+
+    expect(other).not_to be_self_registration_active
+    expect(Group.self_registration_active).not_to include(other)
+  end
+
+  it "is active again after re-enabling" do
+    groups(:root).update!(group_self_registration_disabled: true)
+    Bienenschweiz::SelfRegistration.reset
+    expect(group).not_to be_self_registration_active
+
+    groups(:root).update!(group_self_registration_disabled: false)
+    Bienenschweiz::SelfRegistration.reset
+    expect(group).to be_self_registration_active
+  end
 end

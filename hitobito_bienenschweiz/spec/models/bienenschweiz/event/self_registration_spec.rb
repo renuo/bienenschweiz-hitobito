@@ -66,5 +66,36 @@ describe Bienenschweiz::Event::SelfRegistration do
       expect(Event.application_possible).not_to include(event)
       expect(Event::Course.application_possible).to include(course)
     end
+
+    it "denies creating an own participation for events but not for courses" do
+      expect(can_apply?(event)).to be false
+      expect(can_apply?(course)).to be true
+    end
+  end
+
+  context "when self registration for events and courses is disabled" do
+    before do
+      groups(:root).update!(event_self_registration_disabled: true,
+        course_self_registration_disabled: true)
+      Bienenschweiz::SelfRegistration.reset
+    end
+
+    it "blocks both" do
+      expect(event).not_to be_application_possible
+      expect(course).not_to be_application_possible
+    end
+
+    it "returns an empty application_possible scope" do
+      expect(Event.application_possible).to be_empty
+    end
+  end
+
+  context "when the event itself is not open for applications" do
+    before { course.update!(application_opening_at: 1.week.from_now) }
+
+    it "keeps the core restrictions" do
+      expect(course).not_to be_application_possible
+      expect(Event.application_possible).not_to include(course)
+    end
   end
 end

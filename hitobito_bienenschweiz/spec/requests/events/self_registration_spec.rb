@@ -64,4 +64,47 @@ RSpec.describe "Self registration toggles", type: :request do
       expect(response).to redirect_to(new_person_session_path)
     end
   end
+
+  describe "applying as a logged in person" do
+    let(:person) { people(:admin) }
+    let(:contact_data_path) do
+      contact_data_group_event_participations_path(root, course,
+        event_role: {type: Event::Course::Role::Participant.sti_name})
+    end
+
+    before { sign_in(person) }
+
+    it "shows the apply button when applications are possible" do
+      get group_event_path(root, course)
+
+      expect(response.body).to include(contact_data_group_event_participations_path(root, course))
+    end
+
+    it "hides the apply button when course self registration is disabled" do
+      root.update!(course_self_registration_disabled: true)
+
+      get group_event_path(root, course)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body)
+        .not_to include(contact_data_group_event_participations_path(root, course))
+    end
+
+    it "refuses the application form when course self registration is disabled" do
+      root.update!(course_self_registration_disabled: true)
+
+      get contact_data_path
+
+      expect(response).to redirect_to(group_event_path(root, course))
+      expect(flash[:alert]).to be_present
+    end
+
+    it "does not affect courses when only event self registration is disabled" do
+      root.update!(event_self_registration_disabled: true)
+
+      get contact_data_path
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
 end
